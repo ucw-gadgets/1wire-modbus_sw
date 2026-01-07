@@ -1,0 +1,160 @@
+/*
+ * Copyright (c) 2022 Joylab AG <team@joylab.ch>
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/dts-v1/;
+#include <st/g0/stm32g030X6.dtsi>
+#include <st/g0/stm32g030f6px-pinctrl.dtsi>
+
+/ {
+	model = "1Wire ModBus board";
+	compatible = "st,1wire-modbus";
+
+	chosen {
+		zephyr,console = &usart2;
+		//zephyr,shell-uart = &usart2;
+		zephyr,sram = &sram0;
+		zephyr,flash = &flash0;
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		green_led: led0 {
+			gpios = <&gpiob 6 GPIO_ACTIVE_HIGH>;
+			label = "User LED";
+		};
+
+		rs485_rw: led1 {
+			gpios = <&gpioa 1 GPIO_ACTIVE_HIGH>;
+			label = "RS485 R/W";
+		};
+	};
+
+	// W1
+	w1_1: w1_1 {
+		compatible = "zephyr,w1-gpio";
+		gpios = <&gpioa 6 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN | GPIO_PULL_UP)>;
+		status = "okay";
+
+		ds18b20_0: ds18b20_0 {
+			compatible = "maxim,ds18b20";
+			family-code = <0x28>;
+			resolution = <12>;
+			status = "okay";
+		};
+
+/*		ds18b20_1: ds18b20_1 {
+			compatible = "maxim,ds18b20";
+			family-code = <0x28>;
+			resolution = <12>;
+			status = "okay";
+		};*/
+	};
+	
+	w1_2: w1_2 {
+		compatible = "zephyr,w1-gpio";
+		gpios = <&gpioa 7 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN | GPIO_PULL_UP)>;
+		status = "okay";
+
+		ds18b20_2: ds18b20_2 {
+			compatible = "maxim,ds18b20";
+			family-code = <0x28>;
+			resolution = <12>;
+			status = "okay";
+		};
+
+	};
+
+ 	aliases {
+		led0 = &green_led;
+		rs485 = &rs485_rw;
+		die-temp0 = &die_temp;
+		volt-sensor0 = &vref;
+	};
+};
+
+
+&clk_hsi {
+	status = "okay";
+};
+
+&pll {
+	div-m = <1>;
+	mul-n = <8>;
+	div-r = <2>;
+	clocks = <&clk_hsi>;
+	status = "okay";
+};
+
+&rcc {
+	clocks = <&pll>;
+	clock-frequency = <DT_FREQ_M(64)>;
+	ahb-prescaler = <1>;
+	apb1-prescaler = <1>;
+};
+
+&usart1 {
+	pinctrl-0 = <&usart1_tx_pb6 &usart1_rx_pb7>;
+	pinctrl-names = "default";
+	current-speed = <115200>;
+	status = "disabled";
+};
+
+&usart2 {
+	pinctrl-0 = <&usart2_tx_pa2 &usart2_rx_pa3>;
+	pinctrl-names = "default";
+	current-speed = <115200>;
+	status = "okay";
+	modbus0 {
+		compatible = "zephyr,modbus-serial";
+		status = "okay";
+		de-gpios = <&gpioa 1 GPIO_ACTIVE_HIGH>;	/* PA1 */
+		re-gpios = <&gpioa 0 GPIO_ACTIVE_LOW>;	/* PA0 */
+	};
+};
+
+&i2c1 {
+	pinctrl-0 = <&i2c1_scl_pb6 &i2c1_sda_pb7>;
+	pinctrl-names = "default";
+	clock-frequency = <I2C_BITRATE_FAST>;
+	status = "okay";
+};
+
+/*&adc1 {
+
+//	clocks = <&rcc STM32_CLOCK(APB1_2, 20)>,<&rcc STM32_SRC_SYSCLK ADC_SEL(0)>;
+	pinctrl-0 = <&adc1_in11_pb7>;
+	pinctrl-names = "default";
+	st,adc-clock-source = "SYNC";
+	st,adc-prescaler = <4>;
+	status = "okay";
+
+
+//	dmas = < &dmamux1 0 5 (STM32_DMA_PERIPH_TO_MEMORY |
+//		STM32_DMA_MEM_INC |  STM32_DMA_MEM_16BITS | STM32_DMA_PERIPH_16BITS) >;
+
+//	dma-names = "dmamux";
+
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	channel@0 {
+		reg = <0>;
+		zephyr,gain = "ADC_GAIN_1";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME_MAX>;
+		zephyr,resolution = <12>;
+	};
+};*/
+
+&die_temp {
+	status = "okay";
+};
+
+&vref {
+	status = "okay";
+};
+

@@ -1,0 +1,9 @@
+# STM32 Nucleo-32 development board with STM32G031K8 MCU
+
+# Copyright (c) 2022 Joylab AG <team@joylab.ch>
+# SPDX-License-Identifier: Apache-2.0
+
+if BOARD_1WIRE_MODBUS
+
+
+endif # BOARD_NUCLEO_G031K8

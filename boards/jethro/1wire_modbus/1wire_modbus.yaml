@@ -1,0 +1,15 @@
+identifier: 1wire_modbus
+name: 1Wire ModBus board
+type: mcu
+arch: arm
+toolchain:
+  - zephyr
+  - gnuarmemb
+supported:
+  - gpio
+  - i2c
+  - spi
+  - modbus
+ram: 8
+flash: 32
+vendor: jethro
