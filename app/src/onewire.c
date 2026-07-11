@@ -119,10 +119,10 @@ static void onewire_search_callback(struct w1_rom rom, void *user_data)
 		return;
 	}
 
-	// Set the name and ROM of the sensor
-	snprintf(ds18b20_names[i], sizeof(ds18b20_names[i]),
-			"%016llx", w1_rom_to_uint64(&rom));
-	LOG_INF("Thermometer found: %s", ds18b20_names[i]);
+	// Mark the slot as occupied; the ROM itself is stored below.
+	// (No hex name string: keeping printf out of the image saves >1 KB.)
+	ds18b20_names[i][0] = 'x';
+	ds18b20_names[i][1] = '\0';
 	struct sensor_value rom_value;
 	w1_rom_to_sensor_value(&rom, &rom_value);
 	uint64_t rom_uint64 = w1_rom_to_uint64(&rom);

@@ -8,6 +8,7 @@
 #include <st/g0/stm32g030X6.dtsi>
 #include <st/g0/stm32g030f6px-pinctrl.dtsi>
 #include <zephyr/dt-bindings/dma/stm32_dma.h>
+#include <zephyr/dt-bindings/adc/adc.h>
 
 / {
 	model = "1Wire ModBus board";
@@ -74,6 +75,11 @@
 		rs485 = &rs485_rw;
 		die-temp0 = &die_temp;
 		volt-sensor0 = &vref;
+	};
+
+	zephyr,user {
+		/* Vin, die temperature, VREFINT */
+		io-channels = <&adc1 11>, <&adc1 12>, <&adc1 13>;
 	};
 };
 
@@ -152,38 +158,43 @@
 	};
 };
 
-/*&adc1 {
-
-//	clocks = <&rcc STM32_CLOCK(APB1_2, 20)>,<&rcc STM32_SRC_SYSCLK ADC_SEL(0)>;
-	pinctrl-0 = <&adc1_in11_pb7>;
+&adc1 {
+	pinctrl-0 = <&adc1_in11_pb7>;	/* Vin divider 24k/1.5k */
 	pinctrl-names = "default";
 	st,adc-clock-source = "SYNC";
 	st,adc-prescaler = <4>;
 	status = "okay";
 
-
-//	dmas = < &dmamux1 0 5 (STM32_DMA_PERIPH_TO_MEMORY |
-//		STM32_DMA_MEM_INC |  STM32_DMA_MEM_16BITS | STM32_DMA_PERIPH_16BITS) >;
-
-//	dma-names = "dmamux";
-
 	#address-cells = <1>;
 	#size-cells = <0>;
 
-	channel@0 {
-		reg = <0>;
+	channel@b {
+		reg = <11>;
 		zephyr,gain = "ADC_GAIN_1";
 		zephyr,reference = "ADC_REF_INTERNAL";
 		zephyr,acquisition-time = <ADC_ACQ_TIME_MAX>;
 		zephyr,resolution = <12>;
 	};
-};*/
 
-&die_temp {
-	status = "okay";
+	channel@c {
+		reg = <12>;	/* internal temperature sensor */
+		zephyr,gain = "ADC_GAIN_1";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME_MAX>;
+		zephyr,resolution = <12>;
+	};
+
+	channel@d {
+		reg = <13>;	/* VREFINT */
+		zephyr,gain = "ADC_GAIN_1";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME_MAX>;
+		zephyr,resolution = <12>;
+	};
 };
 
-&vref {
-	status = "okay";
-};
+/* die_temp and vref sensor drivers are not built (flash is tight);
+ * app/src/adc.c reads ADC channels 12/13 directly and uses the factory
+ * calibration constants from these nodes' properties.
+ */
 

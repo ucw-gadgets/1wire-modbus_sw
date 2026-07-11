@@ -28,17 +28,16 @@ Debug aid: every holding-register read toggles the user LED.
 
 ## Input registers (FC04)
 
-### Board measurements (placeholders)
+### Board measurements
 
-Reserved for supply/ADC measurements; the ADC is currently disabled and
-these always read 0.
+Sampled once per main-loop cycle from the internal ADC.
 
 | Address | Description |
 |---------|-------------|
-| 5 | Input voltage |
-| 6 | Input current |
-| 7 | 3.3 V rail |
-| 8 | MCU die temperature |
+| 5 | Input voltage in mV (24k/1.5k divider on PB7/ADC1_IN11) |
+| 6 | Input current — not implemented, always 0 |
+| 7 | 3.3 V rail (VDDA) in mV, from calibrated VREFINT |
+| 8 | MCU die temperature in °C, from calibrated sensor |
 
 ### SHT30 (temperature/humidity)
 
@@ -73,5 +72,5 @@ after unplugging the thermometer.
 
 ## Diagnostics
 
-Function code 08 (diagnostics: return query data, counters) is supported by
-the Zephyr Modbus stack (`CONFIG_MODBUS_FC08_DIAGNOSTIC`).
+Function code 08 (diagnostics) is disabled to save flash
+(`CONFIG_MODBUS_FC08_DIAGNOSTIC=n`).

@@ -66,7 +66,8 @@ receive anything). Re-apply it after `west update` until it is upstreamed.
 
 ## Flash budget
 
-The 32 KB part is nearly full (~91 % with LTO already enabled). Cheap
-options if more space is needed: `CONFIG_MODBUS_FC08_DIAGNOSTIC=n` (~120 B),
-replacing the ROM-name `snprintf` in `app/src/onewire.c` with a plain flag
-(~1.2 KB of picolibc vfprintf).
+The 32 KB part is nearly full (~95 % with LTO enabled). The cheap tricks are
+already spent: printf is kept out of the image entirely, Modbus FP/FC08
+extensions are off, and the die-temp/VREFINT ADC channels are read directly
+in `app/src/adc.c` instead of building the stm32_temp/stm32_vref sensor
+drivers.

@@ -8,7 +8,7 @@
 #include <zephyr/drivers/sensor.h>
 
 #include "config.h"
-//#include "adc.h"
+#include "adc.h"
 //#include "pwm.h"
 #include "onewire.h"
 #include "sht30.h"
@@ -117,20 +117,17 @@ static int input_reg_rd(uint16_t addr, uint16_t *reg)
 	}
 	switch (addr) {
 		case MODBUS_BASE_VIN_REG:
-//			*reg = adc_vin_v;
-			*reg = 0;
+			*reg = adc_vin_v;
 			break;
 		case MODBUS_BASE_IIN_REG:
-//			*reg = adc_vin_i;
+			/* Current sense channel not implemented in HW/DTS yet */
 			*reg = 0;
 			break;
 		case MODBUS_BASE_3V3_REG:
-//			*reg = adc_3v3_v;
-			*reg = 0;
+			*reg = adc_3v3_v;
 			break;
 		case MODBUS_BASE_TEMPINT_REG:
-//			*reg = adc_temp_int;
-			*reg = 0;
+			*reg = adc_temp_int;
 			break;
 	    default:
 		    return -ENOTSUP;

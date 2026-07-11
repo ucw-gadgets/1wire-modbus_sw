@@ -16,7 +16,7 @@
 #include "modbus_cb.h"
 #include "config.h"
 #include "sht30.h"
-//#include "adc.h"
+#include "adc.h"
 
 LOG_MODULE_REGISTER(main, CONFIG_APP_LOG_LEVEL);
 
@@ -87,6 +87,10 @@ int main(void)
 		LOG_ERR("Modbus RTU server initialization failed");
 	}
 
+	if (init_adc()) {
+		LOG_ERR("ADC initialization failed");
+	}
+
 	ret = gpio_pin_configure_dt(&led, GPIO_OUTPUT_ACTIVE);
 	if (ret < 0) {
 		return 0;
@@ -113,8 +117,7 @@ int main(void)
 		rescan_onewire(ow2);
 		trigger_sensors(collected_sensors_onewire, num_collected_sensors_onewire);
 		sht30_fetch();
-//		print_die_temperature();
-//		print_vref_voltage();
+		read_adc();
 		k_msleep(SLEEP_TIME_MS);
 	}
 	return 0;
