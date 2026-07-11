@@ -159,7 +159,7 @@
 };
 
 &adc1 {
-	pinctrl-0 = <&adc1_in11_pb7>;	/* Vin divider 24k/1.5k */
+	pinctrl-0 = <&adc1_in11_pb7>;	/* Vin divider 47k/4k7 */
 	pinctrl-names = "default";
 	st,adc-clock-source = "SYNC";
 	st,adc-prescaler = <4>;
@@ -193,8 +193,9 @@
 	};
 };
 
-/* die_temp and vref sensor drivers are not built (flash is tight);
- * app/src/adc.c reads ADC channels 12/13 directly and uses the factory
- * calibration constants from these nodes' properties.
+/* die_temp and vref sensor drivers are not built: they do not fit in
+ * flash (tested: +1.4 KB over). app/src/adc.c reads ADC channels 12/13
+ * directly using the factory calibration constants from these nodes'
+ * properties.
  */
 

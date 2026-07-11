@@ -34,8 +34,8 @@ Sampled once per main-loop cycle from the internal ADC.
 
 | Address | Description |
 |---------|-------------|
-| 5 | Input voltage in mV (24k/1.5k divider on PB7/ADC1_IN11) |
-| 6 | Input current — not implemented, always 0 |
+| 5 | Input voltage in mV (47k/4k7 divider on PB7/ADC1_IN11) |
+| 6 | Input current — no current sense on this board, always 0 |
 | 7 | 3.3 V rail (VDDA) in mV, from calibrated VREFINT |
 | 8 | MCU die temperature in °C, from calibrated sensor |
 

@@ -120,7 +120,7 @@ static int input_reg_rd(uint16_t addr, uint16_t *reg)
 			*reg = adc_vin_v;
 			break;
 		case MODBUS_BASE_IIN_REG:
-			/* Current sense channel not implemented in HW/DTS yet */
+			/* No current sense on this board */
 			*reg = 0;
 			break;
 		case MODBUS_BASE_3V3_REG:

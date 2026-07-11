@@ -9,8 +9,8 @@ LOG_MODULE_REGISTER(adc, LOG_LEVEL_DBG);
 #include "adc.h"
 
 /* Vin voltage divider on the board */
-#define VIN_DIV_HIGH_OHM	24000
-#define VIN_DIV_LOW_OHM		1500
+#define VIN_DIV_HIGH_OHM	47000
+#define VIN_DIV_LOW_OHM		4700
 
 /* Factory calibration constants, addresses/values from the SoC devicetree.
  * The die_temp/vref nodes stay disabled: reading the channels directly is
