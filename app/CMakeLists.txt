@@ -9,4 +9,4 @@ find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 
 project(app LANGUAGES C)
 
-target_sources(app PRIVATE src/main.c src/onewire.c src/modbus_cb.c)
+target_sources(app PRIVATE src/main.c src/onewire.c src/modbus_cb.c src/sht30.c)

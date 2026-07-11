@@ -11,6 +11,7 @@
 //#include "adc.h"
 //#include "pwm.h"
 #include "onewire.h"
+#include "sht30.h"
 
 #include <zephyr/logging/log.h>
 LOG_MODULE_REGISTER(modbus_cb, LOG_LEVEL_DBG);
@@ -100,6 +101,17 @@ static int input_reg_rd(uint16_t addr, uint16_t *reg)
 			*reg = ds18b20_results[therm_idx].id[3-reg_offset];
 		} else {
 			*reg = ds18b20_results[therm_idx].temperature_centi;
+		}
+		return 0;
+	}
+	if (addr == MODBUS_SHT30_TEMP_REG || addr == MODBUS_SHT30_HUM_REG) {
+		if (sht30_result.timestamp + MODBUS_SHT30_MAX_AGE < k_uptime_seconds()) {
+			return -ENOTSUP;
+		}
+		if (addr == MODBUS_SHT30_TEMP_REG) {
+			*reg = (uint16_t)sht30_result.temperature_centi;
+		} else {
+			*reg = sht30_result.humidity_centi;
 		}
 		return 0;
 	}
