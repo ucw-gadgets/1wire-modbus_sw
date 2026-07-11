@@ -1,138 +1,72 @@
-# Zephyr Example Application
+# 1-Wire / SHT30 to Modbus RTU bridge
 
-<a href="https://github.com/zephyrproject-rtos/example-application/actions/workflows/build.yml?query=branch%3Amain">
-  <img src="https://github.com/zephyrproject-rtos/example-application/actions/workflows/build.yml/badge.svg?event=push">
-</a>
-<a href="https://github.com/zephyrproject-rtos/example-application/actions/workflows/docs.yml?query=branch%3Amain">
-  <img src="https://github.com/zephyrproject-rtos/example-application/actions/workflows/docs.yml/badge.svg?event=push">
-</a>
-<a href="https://zephyrproject-rtos.github.io/example-application">
-  <img alt="Documentation" src="https://img.shields.io/badge/documentation-3D578C?logo=sphinx&logoColor=white">
-</a>
-<a href="https://zephyrproject-rtos.github.io/example-application/doxygen">
-  <img alt="API Documentation" src="https://img.shields.io/badge/API-documentation-3D578C?logo=c&logoColor=white">
-</a>
+Zephyr-based firmware for a custom STM32G030F6 board that reads temperature
+from DS18B20 1-Wire thermometers and a SHT30 temperature/humidity sensor, and
+exposes the values as a Modbus RTU server on RS485.
 
-This repository contains a Zephyr example application. The main purpose of this
-repository is to serve as a reference on how to structure Zephyr-based
-applications. Some of the features demonstrated in this example are:
+## Hardware
 
-- Basic [Zephyr application][app_dev] skeleton
-- [Zephyr workspace applications][workspace_app]
-- [Zephyr modules][modules]
-- [West T2 topology][west_t2]
-- [Custom boards][board_porting]
-- Custom [devicetree bindings][bindings]
-- Out-of-tree [drivers][drivers]
-- Out-of-tree libraries
-- Example CI configuration (using GitHub Actions)
-- Custom [west extension][west_ext]
-- Custom [Zephyr runner][runner_ext]
-- Doxygen and Sphinx documentation boilerplate
+- MCU: STM32G030F6P6 (TSSOP-20, 32 KB flash, 8 KB RAM), custom board
+  definition in `boards/jethro/1wire_modbus/`
+- Two 1-Wire buses (PA6, PA7), one DS18B20 expected per bus; buses are
+  rescanned every loop, so thermometers can be hot-plugged
+- SHT30 temperature/humidity sensor on I2C2 (PA11/PA12, package pins 16/17),
+  address 0x44
+- RS485 Modbus RTU on USART2 (PA2/PA3), driver-enable PA1, receiver-enable
+  PA0; UART RX/TX is DMA-driven so 1-Wire bit-banging cannot drop characters
+- User LED on PB6
 
-This repository is versioned together with the [Zephyr main tree][zephyr]. This
-means that every time that Zephyr is tagged, this repository is tagged as well
-with the same version number, and the [manifest](west.yml) entry for `zephyr`
-will point to the corresponding Zephyr tag. For example, the `example-application`
-v2.6.0 will point to Zephyr v2.6.0. Note that the `main` branch always
-points to the development branch of Zephyr, also `main`.
+## Modbus interface
 
-[app_dev]: https://docs.zephyrproject.org/latest/develop/application/index.html
-[workspace_app]: https://docs.zephyrproject.org/latest/develop/application/index.html#zephyr-workspace-app
-[modules]: https://docs.zephyrproject.org/latest/develop/modules.html
-[west_t2]: https://docs.zephyrproject.org/latest/develop/west/workspaces.html#west-t2
-[board_porting]: https://docs.zephyrproject.org/latest/guides/porting/board_porting.html
-[bindings]: https://docs.zephyrproject.org/latest/guides/dts/bindings.html
-[drivers]: https://docs.zephyrproject.org/latest/reference/drivers/index.html
-[zephyr]: https://github.com/zephyrproject-rtos/zephyr
-[west_ext]: https://docs.zephyrproject.org/latest/develop/west/extensions.html
-[runner_ext]: https://docs.zephyrproject.org/latest/develop/modules.html#external-runners
+Unit ID **101**, **115200 baud, 8N2**. The register map is described in
+[doc/modbus-registers.md](doc/modbus-registers.md).
 
-## Getting Started
+## Building
 
-Before getting started, make sure you have a proper Zephyr development
-environment. Follow the official
-[Zephyr Getting Started Guide](https://docs.zephyrproject.org/latest/getting_started/index.html).
-
-### Initialization
-
-The first step is to initialize the workspace folder (``my-workspace``) where
-the ``example-application`` and all Zephyr modules will be cloned. Run the following
-command:
+The project is a west workspace application. One-time setup:
 
 ```shell
-# initialize my-workspace for the example-application (main branch)
-west init -m https://github.com/zephyrproject-rtos/example-application --mr main my-workspace
-# update Zephyr modules
-cd my-workspace
+mkdir workspace && cd workspace
+west init -m git@github.com:ucw-gadgets/1wire-modbus_sw.git
 west update
+python3 -m venv .venv && source .venv/bin/activate
+pip install west -r zephyr/scripts/requirements-base.txt
 ```
 
-### Building and running
-
-To build the application, run the following command:
+Build (from the workspace root):
 
 ```shell
-cd example-application
-west build -b $BOARD app
+west build -b 1wire_modbus 1wire-modbus_sw/app
 ```
 
-where `$BOARD` is the target board.
-
-You can use the `custom_plank` board found in this
-repository. Note that Zephyr sample boards may be used if an
-appropriate overlay is provided (see `app/boards`).
-
-A sample debug configuration is also provided. To apply it, run the following
-command:
+Flash over SWD (ST-LINK, openocd runner):
 
 ```shell
-west build -b $BOARD app -- -DEXTRA_CONF_FILE=debug.conf
+west flash -r openocd
 ```
 
-Once you have built the application, run the following command to flash it:
+The Zephyr revision in `west.yml` tracks `main`. Note that the checked-out
+Zephyr tree currently carries a local fix in `subsys/modbus/modbus_serial.c`
+(the async-API Modbus server never enables UART RX at init, so it would not
+receive anything). Re-apply it after `west update` until it is upstreamed.
 
-```shell
-west flash
-```
+## Debugging notes
 
-### Testing
+- There is **no console**: USART2 is the Modbus line, so `CONFIG_CONSOLE`,
+  `CONFIG_PRINTK` and the boot banner are disabled. Use SWD instead.
+- `west debug`/GDB attach **resets the board** (`reset halt` in
+  `boards/jethro/1wire_modbus/support/openocd.cfg`).
+- With an ST-LINK/V2, background memory reads while the core is running
+  return garbage (zeros) — halt the target before inspecting memory.
+- Quick liveness check without a Modbus master: halt and read `curr_tick`
+  (advances 10000/s), `collected_sensors_onewire` (DS18B20 ROMs, centi-°C
+  temperatures and `valid` flags) and `sht30_result`.
+- `CONFIG_STACK_SENTINEL` is enabled; a stack overflow raises a fatal error
+  and halts the board (no auto-reset), preserving the crash site for GDB.
 
-To execute Twister integration tests, run the following command:
+## Flash budget
 
-```shell
-west twister -T tests --integration
-```
-
-### Documentation
-
-A minimal documentation setup is provided for Doxygen and Sphinx. To build the
-documentation first change to the ``doc`` folder:
-
-```shell
-cd doc
-```
-
-Before continuing, check if you have Doxygen installed. It is recommended to
-use the same Doxygen version used in [CI](.github/workflows/docs.yml). To
-install Sphinx, make sure you have a Python installation in place and run:
-
-```shell
-pip install -r requirements.txt
-```
-
-API documentation (Doxygen) can be built using the following command:
-
-```shell
-doxygen
-```
-
-The output will be stored in the ``_build_doxygen`` folder. Similarly, the
-Sphinx documentation (HTML) can be built using the following command:
-
-```shell
-make html
-```
-
-The output will be stored in the ``_build_sphinx`` folder. You may check for
-other output formats other than HTML by running ``make help``.
+The 32 KB part is nearly full (~91 % with LTO already enabled). Cheap
+options if more space is needed: `CONFIG_MODBUS_FC08_DIAGNOSTIC=n` (~120 B),
+replacing the ROM-name `snprintf` in `app/src/onewire.c` with a plain flag
+(~1.2 KB of picolibc vfprintf).
