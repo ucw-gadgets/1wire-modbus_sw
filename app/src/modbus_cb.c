@@ -10,7 +10,7 @@
 #include "config.h"
 #include "adc.h"
 //#include "pwm.h"
-#include "onewire.h"
+#include "ds18b20.h"
 #include "sht30.h"
 
 #include <zephyr/logging/log.h>
@@ -25,8 +25,6 @@ static const struct pwm_dt_spec pwm_o3 =
 
 extern uint16_t pwm_reg[3];*/
 extern uint8_t coils_state;
-
-static struct ds18b20_result ds18b20_results[MODBUS_N_THERMOMETERS];
 
 #define LED0_NODE DT_ALIAS(led0)
 static const struct gpio_dt_spec led = GPIO_DT_SPEC_GET(LED0_NODE, gpios);
@@ -85,22 +83,27 @@ static int input_reg_rd(uint16_t addr, uint16_t *reg)
 	int ret;
 	//LOG_INF("Reading input reg");
 	if (addr >= MODBUS_TEMP0_REG && addr < MODBUS_TEMP0_REG + MODBUS_N_THERMOMETERS*5) {
-		struct ds18b20_result qresult;
-		while(k_msgq_get(&ds18b20_msgq, &qresult, K_NO_WAIT) == 0) {
-			LOG_INF("Got temperature result: %d", qresult.temperature_centi);
-			ds18b20_results[qresult.idx].timestamp = qresult.timestamp;
-			ds18b20_results[qresult.idx].temperature_centi = qresult.temperature_centi;
-			memcpy(ds18b20_results[qresult.idx].id, qresult.id, sizeof(qresult.id));
-		}
+		/*
+		 * Five registers per slot: ROM bits 63-48, 47-32, 31-16, 15-0
+		 * (family code in the top byte, CRC in the bottom byte), then
+		 * temperature in centi-degC. Empty slot or reading older than
+		 * MODBUS_TEMP_MAX_AGE -> exception 02.
+		 */
+		struct ds18b20_slot slot;
 		int therm_idx = (addr - MODBUS_TEMP0_REG) / 5;
 		int reg_offset = (addr - MODBUS_TEMP0_REG) % 5;
-		if (ds18b20_results[therm_idx].timestamp + MODBUS_TEMP_MAX_AGE < k_uptime_seconds()) {
+
+		if (!ds18b20_get_slot(therm_idx, &slot)) {
+			return -ENOTSUP;
+		}
+		if (slot.timestamp == 0 ||
+		    slot.timestamp + MODBUS_TEMP_MAX_AGE < k_uptime_seconds()) {
 			return -ENOTSUP;
 		}
 		if (reg_offset < 4) {
-			*reg = ds18b20_results[therm_idx].id[3-reg_offset];
+			*reg = (uint16_t)(slot.rom >> (48 - 16 * reg_offset));
 		} else {
-			*reg = ds18b20_results[therm_idx].temperature_centi;
+			*reg = (uint16_t)slot.temperature_centi;
 		}
 		return 0;
 	}

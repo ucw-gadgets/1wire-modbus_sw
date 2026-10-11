@@ -50,11 +50,30 @@ Stale (exception 02) when the last successful reading is older than 10 s.
 
 ### DS18B20 thermometers
 
-Three slots of five registers each, starting at 200 (slot *n* starts at
-200 + 5·*n*). The current hardware populates slots 0 and 1 (one thermometer
-per 1-Wire bus); slot 2 always returns exception 02. A slot is stale
-(exception 02) when its last successful reading is older than 10 s, e.g.
-after unplugging the thermometer.
+Eight slots of five registers each, starting at 200 (slot *n* starts at
+200 + 5·*n*). Sensors may be spread in any way over the two 1-Wire buses;
+the limit of 8 is for the board as a whole.
+
+**Slot assignment.** The buses are rescanned every main-loop cycle (about
+2 s) and the slot table is rebuilt from scratch in *discovery order*: all
+sensors found on bus 1 (PA6) first, then all sensors on bus 2 (PA7), each in
+1-Wire search-ROM order. Slot numbers are therefore not stable: plugging or
+unplugging a sensor can move the others to different slots. Always identify
+a sensor by its ROM (registers +0..+3), never by slot number.
+
+**Empty slots.** Slots after the last found sensor are empty and answer
+exception 02 immediately. Hence: read slots upward from 0 and the first
+exception-02 slot normally means every present sensor has been listed.
+
+**Stale slots.** A sensor that answers the search but fails its scratchpad
+read (bad CRC, bus glitch) keeps its slot and its last good value. Once that
+value is older than 10 s the slot answers exception 02 even though sensors
+after it may still be valid, so a strict poller should read all 8 slots.
+
+**Measurement.** All sensors on a bus convert simultaneously (Skip ROM +
+Convert T), 12-bit resolution, one 750 ms wait per cycle regardless of the
+sensor count. A newly discovered sensor has its scratchpad written once to
+force 12-bit resolution.
 
 | Offset | Description |
 |--------|-------------|
@@ -68,7 +87,12 @@ after unplugging the thermometer.
 |------|-----------|
 | 0 | 200–204 |
 | 1 | 205–209 |
-| 2 | 210–214 (unpopulated) |
+| 2 | 210–214 |
+| 3 | 215–219 |
+| 4 | 220–224 |
+| 5 | 225–229 |
+| 6 | 230–234 |
+| 7 | 235–239 |
 
 ## Diagnostics
 

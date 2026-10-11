@@ -12,7 +12,7 @@
 
 #include <app_version.h>
 
-#include "onewire.h"
+#include "ds18b20.h"
 #include "modbus_cb.h"
 #include "config.h"
 #include "sht30.h"
@@ -112,10 +112,8 @@ int main(void)
 
 		led_state = !led_state;
 //		printf("LED state: %s\n", led_state ? "ON" : "OFF");
-		prepare_rescan();
-		rescan_onewire(ow1);
-		rescan_onewire(ow2);
-		trigger_sensors(collected_sensors_onewire, num_collected_sensors_onewire);
+		/* Search both buses, convert all DS18B20s in parallel, read them. */
+		ds18b20_scan();
 		sht30_fetch();
 		read_adc();
 		k_msleep(SLEEP_TIME_MS);

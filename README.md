@@ -8,8 +8,11 @@ exposes the values as a Modbus RTU server on RS485.
 
 - MCU: STM32G030F6P6 (TSSOP-20, 32 KB flash, 8 KB RAM), custom board
   definition in `boards/jethro/1wire_modbus/`
-- Two 1-Wire buses (PA6, PA7), one DS18B20 expected per bus; buses are
-  rescanned every loop, so thermometers can be hot-plugged
+- Two 1-Wire buses (PA6, PA7), up to 8 DS18B20 in total in any split over
+  the buses; buses are rescanned every loop, so thermometers can be
+  hot-plugged. Sensors are driven directly over the w1 API by
+  `app/src/ds18b20.c` (no per-sensor devicetree nodes); all sensors on a
+  bus convert in parallel, so a cycle costs one 750 ms wait
 - SHT30 temperature/humidity sensor on I2C2 (PA11/PA12, package pins 16/17),
   address 0x44
 - RS485 Modbus RTU on USART2 (PA2/PA3), driver-enable PA1, receiver-enable
@@ -59,14 +62,16 @@ receive anything). Re-apply it after `west update` until it is upstreamed.
 - With an ST-LINK/V2, background memory reads while the core is running
   return garbage (zeros) — halt the target before inspecting memory.
 - Quick liveness check without a Modbus master: halt and read `curr_tick`
-  (advances 10000/s), `collected_sensors_onewire` (DS18B20 ROMs, centi-°C
-  temperatures and `valid` flags) and `sht30_result`.
+  (advances 10000/s), `live` in ds18b20.c (slot table: ROM, bus, timestamp
+  in seconds of uptime, centi-°C temperature; rom == 0 is an empty slot)
+  and `sht30_result`.
 - `CONFIG_STACK_SENTINEL` is enabled; a stack overflow raises a fatal error
   and halts the board (no auto-reset), preserving the crash site for GDB.
 
 ## Flash budget
 
-The 32 KB part is nearly full (~95 % with LTO enabled). The cheap tricks are
+The 32 KB part is nearly full (~91 % with LTO enabled; dropping the Zephyr
+ds18b20 driver in favour of `app/src/ds18b20.c` freed about 1.2 KB). The cheap tricks are
 already spent: printf is kept out of the image entirely, Modbus FP/FC08
 extensions are off, and the die-temp/VREFINT ADC channels are read directly
 in `app/src/adc.c` instead of building the stm32_temp/stm32_vref sensor

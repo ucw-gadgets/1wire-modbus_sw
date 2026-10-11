@@ -35,39 +35,22 @@
 		};
 	};
 
-	// W1
+	/*
+	 * Two 1-Wire buses. DS18B20 sensors are NOT declared as devicetree
+	 * children: the application (app/src/ds18b20.c) discovers them at
+	 * runtime over the raw w1 API, any number up to DS18B20_MAX_SENSORS
+	 * in total on either bus.
+	 */
 	w1_1: w1_1 {
 		compatible = "zephyr,w1-gpio";
 		gpios = <&gpioa 6 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN | GPIO_PULL_UP)>;
 		status = "okay";
-
-		ds18b20_0: ds18b20_0 {
-			compatible = "maxim,ds18b20";
-			family-code = <0x28>;
-			resolution = <12>;
-			status = "okay";
-		};
-
-/*		ds18b20_1: ds18b20_1 {
-			compatible = "maxim,ds18b20";
-			family-code = <0x28>;
-			resolution = <12>;
-			status = "okay";
-		};*/
 	};
-	
+
 	w1_2: w1_2 {
 		compatible = "zephyr,w1-gpio";
 		gpios = <&gpioa 7 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN | GPIO_PULL_UP)>;
 		status = "okay";
-
-		ds18b20_2: ds18b20_2 {
-			compatible = "maxim,ds18b20";
-			family-code = <0x28>;
-			resolution = <12>;
-			status = "okay";
-		};
-
 	};
 
  	aliases {
